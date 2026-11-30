@@ -20,7 +20,7 @@ To authenticate, you need to register a [Microsoft Entra application](https://le
 | Type: | string |
 | Default:         |  |
 
-*Description:* The Client secret of the Microsoft Entra application.
+*Description:* The client secret of the Microsoft Entra application. You can use `client-secret()` as an alias of this option.
 
 #### auth-url()
 
