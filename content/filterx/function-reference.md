@@ -404,7 +404,7 @@ For details, see {{% xref "/filterx/filterx-geoip/_index.md" %}}.
 
 ## get_sdata
 
-See {{% xref "/filterx/filterx-sdata/_index.md" %}}.
+See [`get_sdata()`]({{< relref "/filterx/filterx-sdata/_index.md#get_sdata" >}}).
 
 ## get_timestamp {#get-timestamp}
 
@@ -462,7 +462,7 @@ See {{% xref "/filterx/filterx-timezone/_index.md#guess-timezone" %}}.
 
 ## has_sdata
 
-Returns `true` if the SDATA field of the current message is not empty. See {{% xref "/filterx/filterx-sdata/_index.md" %}}.
+Returns `true` if the SDATA field of the current message is not empty. See [`has_sdata()`]({{< relref "/filterx/filterx-sdata/_index.md#has_sdata" >}}).
 
 ## hex_decode {#hex-decode}
 
@@ -535,7 +535,7 @@ Parses a string as a date in ISODATE format: `%Y-%m-%dT%H:%M:%S%z`
 
 ## is_sdata_from_enterprise()
 
-See {{% xref "/filterx/filterx-sdata/_index.md" %}}.
+See [`is_sdata_from_enterprise()`]({{< relref "/filterx/filterx-sdata/_index.md#is_sdata_from_enterprise" >}}).
 
 ## isset
 
