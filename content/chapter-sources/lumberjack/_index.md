@@ -28,7 +28,6 @@ source s_beats {
     tls(
       key-file("/etc/syslog-ng/beats.key")
       cert-file("/etc/syslog-ng/beats.crt")
-      peer-verify(optional-untrusted)
     )
   );
 };
