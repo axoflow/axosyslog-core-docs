@@ -1,6 +1,7 @@
 ---
 title: "wildcard-file() source options"
 weight:  100
+description: "Options of the wildcard-file() source: base directory, filename patterns, monitoring method and intervals, multi-line handling, and more."
 syslog_parsing: true
 ---
 <!-- DISCLAIMER: This file is based on the syslog-ng Open Source Edition documentation https://github.com/balabit/syslog-ng-ose-guides/commit/2f4a52ee61d1ea9ad27cb4f3168b95408fddfdf2 and is used under the terms of The syslog-ng Open Source Edition Documentation License. The file has been modified by Axoflow. -->
@@ -135,7 +136,33 @@ If `log-fetch-limit()` is 100, and your wildcard file source has 200 files, then
 
 {{% include-headless "chunk/para-wildcard-file-source-max-files.md" %}}
 
+## monitor-freq() {#source-wildcard-file-monitor-freq}
 
+|          |                                              |
+| -------- | -------------------------------------------- |
+| Type:    | number (seconds)                             |
+| Default: | The value of [`follow-freq()`](#follow-freq) |
+
+Available in {{< product >}} 4.29 and later.
+
+*Description:* How often {{% param "product.abbrev" %}} checks the directories set in [`base-dir()`](#source-wildcard-file-base-dir) for new files, in seconds. You can use floating-point numbers, for example, `0.5`. {{% param "product.abbrev" %}} uses this interval in these cases:
+
+- When {{% param "product.abbrev" %}} polls the directories: [`monitor-method()`](#source-wildcard-file-monitor-method) is `poll`, or inotify isn't available. {{% param "product.abbrev" %}} scans the directories at this interval.
+- When {{% param "product.abbrev" %}} can't open a directory, for example, because the directory doesn't exist yet. {{% param "product.abbrev" %}} tries to open it again at this interval, with every monitoring method.
+
+When {{% param "product.abbrev" %}} polls the directories, you can use this option to scan them less often than you check the files for new lines. This decreases the load when the directories contain many files. If you don't set this option, or set it to `0`, {{% param "product.abbrev" %}} uses the value of the `follow-freq()` option. For example:
+
+```shell
+source s_wildcard {
+    wildcard-file(
+        base-dir("/var/log/apps")
+        filename-pattern("*.log")
+        monitor-method("poll")
+        follow-freq(1)
+        monitor-freq(10)
+    );
+};
+```
 
 ## monitor-method() {#source-wildcard-file-monitor-method}
 
@@ -144,7 +171,7 @@ If `log-fetch-limit()` is 100, and your wildcard file source has 200 files, then
 | Type:    | `auto`, `inotify`, `poll` |
 | Default: | `auto`                  |
 
-*Description:* If the platform supports inotify, {{% param "product.abbrev" %}} uses it automatically to detect changes to the source files. If inotify is not available, {{% param "product.abbrev" %}} polls the files as set in the `follow-freq()` option. To force {{% param "product.abbrev" %}} poll the files even if inotify is available, set this option to `poll`.
+*Description:* If the platform supports inotify, {{% param "product.abbrev" %}} uses it automatically to detect changes to the source files. If inotify is not available, {{% param "product.abbrev" %}} polls the files as set in the `follow-freq()` option, and the directories as set in the [`monitor-freq()`](#source-wildcard-file-monitor-freq) option. To force {{% param "product.abbrev" %}} to poll the files and directories even if inotify is available, set this option to `poll`.
 
 
 {{< include-headless "chunk/option-source-multi-line-garbage.md" >}}

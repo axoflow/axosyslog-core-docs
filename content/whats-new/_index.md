@@ -9,17 +9,55 @@ weight: 10
 
 Before you upgrade, check the deprecations and breaking changes of every version between your current version and the target version. For the upgrade steps, see {{% xref "/install/upgrade-axosyslog/_index.md" %}}.
 
-## Version 4.30
+## Version 4.30 (2026-11-27)
 
 - The new [`lumberjack()` transport]({{< relref "/chapter-sources/lumberjack/_index.md" >}}) of the `network()` source receives events over the Lumberjack (Beats) protocol, so Filebeat, the other Beats, and Logstash can send their events to {{< product >}} by pointing their Logstash output at it.
 - The new `splunk-s2s` transport of the `network()` source and destination implements the Splunk-to-Splunk (S2S) protocol. The [source]({{< relref "/chapter-sources/splunk-s2s/_index.md" >}}) receives data from Splunk Universal and Heavy Forwarders, and the [destination]({{< relref "/chapter-destinations/splunk-s2s/_index.md" >}}) sends data to Splunk indexers the same way as a forwarder does.
+- The new experimental [`destination-failover` log path flag]({{< relref "/chapter-routing-filters/logpath/destination-failover/_index.md" >}}) sends messages over an ordered list of alternative destinations. While a destination is unreachable, the messages go to the next alternative, and they return to the first one when it becomes available again. The alternatives can use different destination drivers, for example, a remote server and a local file.
+- The new [`geoip()` FilterX function]({{< relref "/filterx/filterx-geoip/_index.md" >}}) looks up the country, city, location, or ASN of an IP address in a GeoIP2, GeoLite2, or DB-IP database. It returns typed FilterX values, and can return a whole record as a dictionary. Instead of the path of a database file, you can select the database by its kind (`country`, `city`, or `asn`), which also works in the [`geoip2()` parser]({{< relref "/chapter-enrich-data/geoip2-parser/geoip2-parser-options/_index.md#geoip2-parser-kind" >}}) and the `$(geoip2)` template function.
+- New FilterX functions:
+    - [`format_sdata()`]({{< relref "/filterx/filterx-sdata/_index.md#format-sdata" >}}) formats a dictionary as RFC5424 structured data. The new `sdata` argument of [`format_syslog_5424()`]({{< relref "/filterx/filterx-format-data/format-rfc5424.md#sdata" >}}) accepts such a dictionary, or a string.
+    - [`random()`]({{< relref "/filterx/function-reference.md#random" >}}) and [`random_bool()`]({{< relref "/filterx/function-reference.md#random-bool" >}}) return random values for per-message decisions, for example, to sample the messages, or to spread them across destinations.
+- New TLS options:
+    - The [`server-name()`]({{< relref "/chapter-encrypted-transport-tls/tlsoptions/_index.md#tls-options-server-name" >}}) option of the `network()`, `syslog()`, and `tcp()` destinations sets the name that {{< product >}} verifies the certificate of the server against, so a destination can connect to an IP address or a load balancer, and still verify the name of the server.
+    - The [`ssl-options(partial-chain)`]({{< relref "/chapter-encrypted-transport-tls/tlsoptions/_index.md#tls-options-ssl-options-verification" >}}) option makes every certificate in `ca-file()` and `ca-dir()` a trust anchor, for example, an intermediate CA.
+- New destination options:
+    - [`response-action()`]({{< relref "/chapter-destinations/arrow-flight/_index.md#response-action" >}}) of the `arrow-flight()` destination sets how {{< product >}} handles the different Arrow Flight results, for example, to drop or retry a batch instead of disconnecting.
+    - [`prefix()`]({{< relref "/chapter-destinations/opentelemetry/_index.md#prefix" >}}) of the `opentelemetry()` destination sets the name-value pairs that the OTLP payload is read from, so you can send a record that you built in FilterX.
+    - [`kafka-logging()`]({{< relref "/chapter-destinations/configuring-destinations-kafka-c/reference-destination-kafka-c/_index.md#kafka-option-kafka-logging" >}}) of the `kafka()` destination controls the log messages of the librdkafka library.
+- The [`azure(monitor())` authentication]({{< relref "/chapter-destinations/azure-monitor/_index.md#azure-cert-file" >}}) of `cloud-auth()` can authenticate with a client certificate (`cert-file()` and `key-file()`) instead of a client secret, and can verify the login host with custom CA certificates (`ca-file()` and `ca-dir()`). If Azure rejects a request as unauthorized, {{< product >}} now requests a new access token.
+- The new [`$(bucket)` template function]({{< relref "/chapter-manipulating-messages/customizing-message-format/reference-template-functions/_index.md#template-function-bucket" >}}) returns a stable bucket number for its values, so you can distribute the messages among several log paths, for example, by host.
+- The template functions that use value-pairs, for example, [`format-json`]({{< relref "/chapter-manipulating-messages/customizing-message-format/reference-template-functions/_index.md#template-function-format-json" >}}), now accept the `"key" => "value"` syntax.
+- The gRPC-based sources, for example, the [`opentelemetry()` source]({{< relref "/chapter-sources/opentelemetry/_index.md#tls" >}}), reload their TLS key and certificates when you reload the configuration, without restarting the gRPC server.
+- The new, experimental [`filterx-tool`]({{< relref "/app-man-syslog-ng/filterx-tool.1.md" >}}) command-line tool checks the syntax of FilterX scripts, and prints their abstract syntax tree.
+- [`syslog-ng-ctl reload`]({{< relref "/app-man-syslog-ng/syslog-ng-ctl.1.md#syslog-ng-ctl-reload" >}}) now prints the error if the new configuration has a syntax error or can't be initialized.
+- The new [`stats(tag-stats())`]({{< relref "/chapter-global-options/reference-options/_index.md#global-option-stats-tag-stats" >}}) global option enables or disables the per-tag counters independently of `stats(level())`.
+- New and extended metrics:
+    - [`output_connection_failures_total`]({{< relref "/chapter-log-statistics/metrics-reference/_index.md#output_connection_failures_total" >}}) counts the failed and lost connections of the socket-based and `http()` destinations by reason.
+    - [`internal_events_total`]({{< relref "/chapter-log-statistics/metrics-reference/_index.md#internal_events_total" >}}) counts the internal messages of {{< product >}} by severity.
+    - The `arrow-flight()` destination reports the [`output_grpc_requests_total`]({{< relref "/chapter-log-statistics/metrics-reference/_index.md#output_grpc_requests_total" >}}) metric.
+    - The `lumberjack()` transport has its own [metrics]({{< relref "/chapter-sources/lumberjack/_index.md#metrics" >}}).
+- Performance improvements:
+    - Lower CPU usage when acknowledging messages, and lower latency for memory queues with a large `log-fetch-limit()`.
+    - Better throughput with several source threads, and when log paths fork and modify messages: {{< product >}} frees the messages in the thread that allocated them. As a result, the [`events_allocated_bytes`]({{< relref "/chapter-log-statistics/metrics-reference/_index.md#events_allocated_bytes" >}}) metric is available only at `stats(level(3))`.
+    - The `network()`, `syslog()`, `file()`, `pipe()`, `program()`, and `stdout()` destinations use less CPU. `pipe()`, `program()`, and `stdout()` now write up to `flush-lines()` messages at once, like `file()`.
+    - Lower per-message overhead when resolving `${HOST_FROM}`, faster `syslog-ng-ctl stats prometheus` and `stats csv` queries on busy hosts, and `loggen` uses much less CPU.
+
+### Breaking changes
+
+- [`format_syslog_5424()`]({{< relref "/filterx/filterx-format-data/format-rfc5424.md#sdata" >}}) doesn't add the structured data of the message (the `${SDATA}` macro) to the formatted message any more. To keep it, add the `sdata=$SDATA` argument.
+- In FilterX, the [`break` statement]({{< relref "/filterx/filterx-conditional/_index.md#break" >}}) now leaves the innermost `switch` block, also from a nested block of a case. A `break` outside a `switch` block is a configuration error.
+- The histogram buckets in the output of [`syslog-ng-ctl stats prometheus`]({{< relref "/app-man-syslog-ng/syslog-ng-ctl.1.md" >}}) are now cumulative, as Prometheus expects. If your dashboards or alerts work around the old values, remove the workaround after upgrading.
+
+For a list of bugfixes, see the [GitHub release page](https://github.com/axoflow/axosyslog/releases/tag/axosyslog-4.30.0).
 
 ## Version 4.29 (2026-10-07)
 
-- You can now change the [`capacity-bytes()`]({{< relref "/chapter-routing-filters/concepts-diskbuffer/_index.md" >}}) option of an existing disk-buffer file. The new value takes effect on the next reload or restart, or later, once the content of the disk-buffer allows it.
+- You can now change the [`capacity-bytes()`]({{< relref "/chapter-routing-filters/concepts-diskbuffer/_index.md#change-capacity" >}}) option of an existing disk-buffer file. The new value takes effect on the next reload or restart, or later, once the content of the disk-buffer allows it.
 - The new [`syslog-ng --list-paths`]({{< relref "/app-man-syslog-ng/syslog-ng.8.md" >}}) command-line option prints the files and directories that the configuration refers to, without starting {{< product >}}.
 - The [`azure(monitor())` authentication]({{< relref "/chapter-destinations/azure-monitor/_index.md#auth-url" >}}) of `cloud-auth()` has a new `auth-url()` option to set the login host that the access token is requested from. Previously, the token endpoint was always `https://login.microsoftonline.com`, so only the public Azure cloud was available.
 - When batching is enabled in the `http()` destination, templated [`headers()`]({{< relref "/chapter-destinations/configuring-destinations-http-nonjava/reference-destination-http-nonjava/_index.md#headers" >}}) now require the [`worker-partition-key()`]({{< relref "/chapter-destinations/configuring-destinations-http-nonjava/reference-destination-http-nonjava/_index.md#worker-partition-key" >}}) option, the same way as templated `url()` and `body-prefix()` options do. Previously, the header values of the first message were used for the whole batch. In addition, `worker-partition-key()` is now required only if the templates actually depend on the message.
+- The new [`monitor-freq()`]({{< relref "/chapter-sources/configuring-sources-wildcard-file/reference-source-wildcard-file/_index.md#source-wildcard-file-monitor-freq" >}}) option of the `wildcard-file()` source sets how often {{< product >}} checks the directories for new files, separately from how often it checks the files for new lines (`follow-freq()`). Previously, the directories were checked at the `follow-freq()` interval.
 
 For a list of bugfixes, see the [GitHub release page](https://github.com/axoflow/axosyslog/releases/tag/axosyslog-4.29.0).
 

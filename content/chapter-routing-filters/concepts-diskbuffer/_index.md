@@ -65,3 +65,19 @@ If the control window is full, the flow-control completely stops reading incomin
 
   - *Overflow queue*: In-memory and disk queue. This queue is used to trigger flow-control if it is set. Similarly to the output queue, in case of reliable disk-buffer in addition to storing the message in memory, it is stored directly in the disk-buffer file as well for safety reasons. Setting the size of the overflow queue can be done with the `flow-control-window-bytes()` option.
 
+
+## Change the size of an existing disk-buffer file {#change-capacity}
+
+Available in {{% param "product.name" %}} 4.29 and later.
+
+You can change the `capacity-bytes()` option of an existing disk-buffer file. Change the value in the configuration, then reload or restart {{% param "product.abbrev" %}}.
+
+{{% param "product.abbrev" %}} doesn't move the messages in the disk-buffer file to apply the new value. As a result, the new size can take effect later, because it depends on where the messages are in the file. The new size takes effect as {{% param "product.abbrev" %}} sends the messages from the disk-buffer. When the disk-buffer is empty, the new size always takes effect. If you increase the size and `prealloc(yes)` is set, {{% param "product.abbrev" %}} preallocates the file to the new size. If you decrease the size, {{% param "product.abbrev" %}} truncates the file.
+
+If {{% param "product.abbrev" %}} can't apply the new size at the reload or restart, it logs the following warning and keeps the old size:
+
+```text
+capacity-bytes() changed, the new value will take effect once the disk-buffer content allows it
+```
+
+{{% param "product.abbrev" %}} then tries again when it reads or acknowledges messages. When the new value takes effect, {{% param "product.abbrev" %}} logs the `Changed the capacity-bytes() of disk-buffer file` message. It also updates the [`disk_queue_capacity_bytes`]({{< relref "/chapter-log-statistics/metrics-reference/_index.md#disk_queue_capacity_bytes" >}}) metric.
