@@ -68,16 +68,16 @@ If the control window is full, the flow-control completely stops reading incomin
 
 ## Change the size of an existing disk-buffer file {#change-capacity}
 
-Starting with {{% param "product.abbrev" %}} version 4.29, you can change the `capacity-bytes()` option of an existing disk-buffer file. Change the value in the configuration, then reload or restart {{% param "product.abbrev" %}}. {{% param "product.abbrev" %}} doesn't move the messages in the file to apply the new value, so the content of the file must allow the change:
+Available in {{% param "product.name" %}} 4.29 and later.
 
-- The disk-buffer file is a ring buffer. While the messages wrap around from the end of the file to its start, {{% param "product.abbrev" %}} can't change the size.
-- When you increase the size, the content of the file allows the change if the file doesn't wrap. If `prealloc(yes)` is set, {{% param "product.abbrev" %}} preallocates the file to the new size.
-- When you decrease the size, the file must not wrap, and the end of the stored messages must be within the new size. The size of the messages isn't enough: their position in the file counts. {{% param "product.abbrev" %}} truncates the file to the new size.
+You can change the `capacity-bytes()` option of an existing disk-buffer file. Change the value in the configuration, then reload or restart {{% param "product.abbrev" %}}.
 
-If the content of the file doesn't allow the change at the reload or restart, {{% param "product.abbrev" %}} logs the following warning, and keeps the old size:
+{{% param "product.abbrev" %}} doesn't move the messages in the disk-buffer file to apply the new value. As a result, the new size can take effect later, because it depends on where the messages are in the file. The new size takes effect as {{% param "product.abbrev" %}} sends the messages from the disk-buffer. When the disk-buffer is empty, the new size always takes effect. If you increase the size and `prealloc(yes)` is set, {{% param "product.abbrev" %}} preallocates the file to the new size. If you decrease the size, {{% param "product.abbrev" %}} truncates the file.
+
+If {{% param "product.abbrev" %}} can't apply the new size at the reload or restart, it logs the following warning and keeps the old size:
 
 ```text
 capacity-bytes() changed, the new value will take effect once the disk-buffer content allows it
 ```
 
-{{% param "product.abbrev" %}} then tries again when it reads or acknowledges messages, and when the disk-buffer becomes empty. An empty disk-buffer always allows the change. When the new value takes effect, {{% param "product.abbrev" %}} logs the `Changed the capacity-bytes() of disk-buffer file` message, and updates the [`disk_queue_capacity_bytes`]({{< relref "/chapter-log-statistics/metrics-reference/_index.md#disk_queue_capacity_bytes" >}}) metric.
+{{% param "product.abbrev" %}} then tries again when it reads or acknowledges messages. When the new value takes effect, {{% param "product.abbrev" %}} logs the `Changed the capacity-bytes() of disk-buffer file` message. It also updates the [`disk_queue_capacity_bytes`]({{< relref "/chapter-log-statistics/metrics-reference/_index.md#disk_queue_capacity_bytes" >}}) metric.
