@@ -10,18 +10,11 @@
 
 | Type:        | number (bytes) |
 |--------------|-----------|
-| Default:     | 1MiB       |
+| Default:     | none (required) |
 
-*Description:* This is a required option. The maximum size of the disk-buffer in bytes. The minimum value is `1048576` bytes. If you set a smaller value, the minimum value will be used automatically. It replaces the old `log-disk-fifo-size()` option.
+*Description:* The maximum size of the disk-buffer in bytes. You must set it when {{% param "product.abbrev" %}} creates a new disk-buffer file. The minimum value is `1048576` bytes. If you set a smaller value, {{% param "product.abbrev" %}} uses the minimum value. If you don't set it for an existing disk-buffer file, {{% param "product.abbrev" %}} keeps the size stored in the file. It replaces the `disk-buf-size()` option (version 4.2 and earlier) and the older `log-disk-fifo-size()` option.
 
-Starting with {{% param "product.abbrev" %}} version 4.29, you can change the `capacity-bytes()` of an existing disk-buffer file. The new value takes effect when you reload or restart {{% param "product.abbrev" %}}, if the content of the disk-buffer allows it:
-
-- The new value takes effect on the next reload or restart, or later, once the content of the disk-buffer allows it.
-- When you decrease the size, the change is applied only if the messages in the file fit into the new size. In this case, {{% param "product.abbrev" %}} truncates the file to the new size.
-
-Otherwise, {{% param "product.abbrev" %}} logs a warning, and applies the new value later, when the content of the disk-buffer allows it. When you increase the size and `prealloc(yes)` is set, {{% param "product.abbrev" %}} preallocates the file to the new size.
-
-In {{% param "product.abbrev" %}} version 4.2 and earlier, this option was called `disk-buf-size()`.
+Starting with {{% param "product.abbrev" %}} version 4.29, you can change the `capacity-bytes()` of an existing disk-buffer file. The change takes effect at the next reload or restart, or later, when the content of the file allows it. For details, see [Change the size of an existing disk-buffer file]({{< relref "/chapter-routing-filters/concepts-diskbuffer/_index.md#change-capacity" >}}).
 
 ### compaction()
 
@@ -79,9 +72,7 @@ In {{% param "product.abbrev" %}} version 4.2 and earlier, this option was calle
 |--------------|-----------|
 | Default:     | 1000   |
 
-*Description:* The number of messages stored in the output buffer of the destination. Note that if you change the value of this option and the disk-buffer already exists, the change will take effect when the disk-buffer becomes empty.
-
-Options `reliable()` and `capacity-bytes()` are required options.
+*Description:* The number of messages stored in the output buffer of the destination. Note that if you change the value of this option and the disk-buffer already exists, the change takes effect when the disk-buffer becomes empty.
 
 In {{% param "product.abbrev" %}} version 4.2 and earlier, this option was called `qout-size()`.
 
@@ -101,7 +92,7 @@ Available in {{% param "product.abbrev" %}} 4.0 and later.
 |--------------|-----------|
 | Default:     | no        |
 
-*Description:* If set to `yes`, {{% param "product.abbrev" %}} cannot lose logs in case of reload/restart, unreachable destination or {{% param "product.abbrev" %}} crash. This solution provides a slower, but reliable disk-buffer option. It is created and initialized at startup and gradually grows as new messages arrive. If set to `no`, the normal disk-buffer will be used. This provides a faster, but less reliable disk-buffer option.
+*Description:* If set to `yes`, {{% param "product.abbrev" %}} cannot lose logs in case of reload/restart, unreachable destination or {{% param "product.abbrev" %}} crash. This solution provides a slower, but reliable disk-buffer option. It is created and initialized at startup and gradually grows as new messages arrive. If set to `no`, {{% param "product.abbrev" %}} uses the normal disk-buffer. This provides a faster, but less reliable disk-buffer option.
 
 {{% alert title="Warning" color="warning" %}}
 Hazard of data loss! If you change the value of `reliable()` option when there are messages in the disk-buffer, the messages stored in the disk-buffer will be lost.
@@ -109,11 +100,11 @@ Hazard of data loss! If you change the value of `reliable()` option when there a
 
 ### truncate-size-ratio() {#diskbuf-trunkate-size-ratio}
 
-| Type:        | number((between 0 and 1))    |
+| Type:        | number (between 0 and 1)    |
 |--------------|-----------|
 | Default:     | 1 (do not truncate)   |
 
-*Description:* Limits the truncation of the disk-buffer file. Truncating the disk-buffer file can slow down the disk IO operations, but it saves disk space. By default, {{% param "product.abbrev" %}} version 4.0 and later doesn't truncate disk-buffer files by default (`truncate-size-ratio(1)`). Earlier versions freed the disk-space when at least 10% of the disk-buffer file could be freed (`truncate-size-ratio(0.1)`).
+*Description:* Limits the truncation of the disk-buffer file. Truncating the disk-buffer file can slow down the disk IO operations, but it saves disk space. By default, {{% param "product.abbrev" %}} version 4.0 and later doesn't truncate disk-buffer files (`truncate-size-ratio(1)`). Earlier versions freed the disk-space when at least 10% of the disk-buffer file could be freed (`truncate-size-ratio(0.1)`).
 
 {{% param "product.abbrev" %}} only truncates the file if the possible disk gain is more than `truncate-size-ratio()` times `capacity-bytes()`.
 
@@ -126,12 +117,12 @@ If you want to avoid performance fluctuations:
 - use `prealloc(yes)` to [reserve the entire size of the disk-buffer on disk](#diskbuf-prealloc).
 
 {{% alert title="Warning" color="warning" %}}
-{{% param "product.companyabbrev" %}} does not recommend you to change `truncate-size-ratio()`. Only change its value if you understand the performance implications of doing so.
+{{% param "product.companyabbrev" %}} recommends that you don't change `truncate-size-ratio()`. Only change its value if you understand the performance implications of doing so.
 {{% /alert %}}
 
-### Example: Examples for using disk-buffer()
+### Example: Reliable and normal disk-buffer configuration
 
-In the following case reliable disk-buffer() is used.
+This example uses a reliable disk-buffer:
 
 ```shell
 destination d_demo {
@@ -148,14 +139,14 @@ destination d_demo {
 };
 ```
 
-In the following case normal disk-buffer() is used.
+This example uses a normal disk-buffer:
 
 ```shell
 destination d_demo {
     network(
         "127.0.0.1"
         port(3333)
-            disk-buffer(
+        disk-buffer(
             flow-control-window-size(10000)
             capacity-bytes(2000000)
             reliable(no)
